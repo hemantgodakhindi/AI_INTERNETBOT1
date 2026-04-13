@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Network Pro Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<h1 class="main-title">AI Networking Internet Bot</h1>
+
+<!-- 🔊 ENABLE SOUND BUTTON (IMPORTANT) -->
+<div style="text-align:center;">
+    <button onclick="enableSound()">🔊 Enable Alert Sound</button>
+</div>
+
+<div class="container">
+
+    <div class="top-bar">
+
+        <div class="mini-box">
+            <h3>📡 LIVE PING</h3>
+            <h1 id="pingBox">-- ms</h1>
+        </div>
+
+        <div class="mini-box">
+            <h3>🌐 STATUS</h3>
+            <h1 id="statusBox">WAITING...</h1>
+        </div>
+
+        <div class="mini-box">
+            <h3>💚 HEALTH</h3>
+            <h1 id="healthBox">0/100</h1>
+        </div>
+
+        <p id="suggestion"></p>
+        <p id="uptime"></p>
+
+    </div>
+
+    <!-- 🔥 THRESHOLD INPUT -->
+    <div style="text-align:center; margin:10px;">
+        <input id="threshold" type="number" placeholder="Set Alert Threshold (ms)" value="200">
+    </div>
+
+    <div class="buttons">
+        <button class="g" onclick="start()">START</button>
+        <button class="r" onclick="stop()">STOP</button>
+        <button class="g2" onclick="speed()">SPEED TEST</button>
+    </div>
+
+    <input id="cmd" placeholder="Try: check speed, latency, gaming, status">
+    <button onclick="askAI()">RUN AI</button>
+
+    <div id="aiReply" class="box"></div>
+    <div class="box" id="events"></div>
+
+</div>
+
+<div class="graph-container">
+    <canvas id="chart"></canvas>
+</div>
+
+<script>
+
+// ================= CHART =================
+let chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+        labels: [],
+        datasets: [{
+            label: "Ping",
+            data: [],
+            borderWidth: 2,
+            tension: 0.4
+        }]
+    }
+});
+
+function start(){ fetch("/start") }
+function stop(){ fetch("/stop") }
+
+
+// ================= SOUND SYSTEM (FIXED) =================
+let audioCtx;
+let soundEnabled = false;
+
+function enableSound(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    soundEnabled = true;
+    alert("Sound Enabled 🔊");
+}
+
+function beep(){
+    if(!soundEnabled) return;
+
+    let osc = audioCtx.createOscillator();
+    let gain = audioCtx.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.frequency.value = 1000;
+    osc.type = "square";
+
+    osc.start();
+    gain.gain.setValueAtTime(1, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+    osc.stop(audioCtx.currentTime + 0.3);
+}
+
+
+// ================= AI =================
+function askAI(){
+    let cmd = document.getElementById("cmd").value;
+
+    fetch("/ai", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({command:cmd})
+    })
+    .then(r=>r.json())
+    .then(d=>{
+        document.getElementById("aiReply").innerHTML = "🤖 " + d.reply;
+
+        if(d.action === "speed"){
+            speed();
+        }
+    });
+}
+
+
+// ================= SPEED =================
+function speed(){
+    fetch("/speed/start");
+    document.getElementById("aiReply").innerHTML = "⏳ Running speed test...";
+    pollSpeed();
+}
+
+function pollSpeed(){
+    let i = setInterval(()=>{
+        fetch("/speed/status")
+        .then(r=>r.json())
+        .then(d=>{
+            if(d.status==="running"){
+                document.getElementById("aiReply").innerHTML = "⏳ Testing...";
+            }
+            else if(d.status==="done"){
+                document.getElementById("aiReply").innerHTML =
+                `🚀 Download: ${d.download} Mbps<br>📡 Upload: ${d.upload} Mbps`;
+                clearInterval(i);
+            }
+            else if(d.status==="failed"){
+                document.getElementById("aiReply").innerHTML = "❌ Failed";
+                clearInterval(i);
+            }
+        });
+    },1000);
+}
+
+
+// ================= LIVE UPDATE + ALERT =================
+function update(){
+
+    fetch("/status")
+    .then(r=>r.json())
+    .then(d=>{
+
+        document.getElementById("pingBox").innerText = d.ping_box;
+        document.getElementById("statusBox").innerText = d.connection_box;
+        document.getElementById("healthBox").innerText = d.health + "/100";
+
+        document.getElementById("statusBox").style.color = d.color;
+
+        document.getElementById("suggestion").innerText = d.suggestion;
+        document.getElementById("uptime").innerText = "Uptime: " + d.uptime + " sec";
+
+        // 🔥 ALERT LOGIC
+        let threshold = parseInt(document.getElementById("threshold").value);
+
+        if(
+            (d.ping && d.ping > threshold) ||
+            d.status === "No Connection"
+        ){
+            beep();
+        }
+
+    });
+
+    fetch("/history")
+    .then(r=>r.json())
+    .then(data=>{
+        chart.data.labels = data.map(x=>x.time);
+        chart.data.datasets[0].data = data.map(x=>x.ping);
+        chart.update();
+    });
+
+    fetch("/events")
+    .then(r=>r.json())
+    .then(d=>{
+        document.getElementById("events").innerHTML =
+        "=== Alerts ===<br>" + d.join("<br>");
+    });
+}
+
+setInterval(update,1000);
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+body{
+    background:#050814;
+    color:#00ffcc;
+    font-family: monospace;
+    margin:0;
+}
+
+/* 🔥 NEW TITLE STYLE */
+.main-title{
+    text-align:center;
+    font-size:28px;
+    padding:15px;
+    color:#00ffcc;
+    border-bottom:2px solid #00ffcc;
+    background:#020617;
+}
+
+.container{
+    width:95%;
+    max-width:1000px;
+    margin:auto;
+    padding:20px;
+}
+
+.top-bar{
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    gap:10px;
+    background:#0f172a;
+    padding:15px;
+    border-radius:10px;
+    border:1px solid #00ffcc;
+}
+
+.mini-box{
+    background:#111827;
+    padding:15px;
+    border-radius:10px;
+    border:1px solid #00ffcc;
+    width:30%;
+    text-align:center;
+}
+
+.buttons{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin:10px 0;
+}
+
+button{
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.g{background:#00ff7f;}
+.r{background:#ff4d4d;}
+.g2{background:#00bfff;}
+
+input{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    border:1px solid #00ffcc;
+    background:#0f172a;
+    color:#00ffcc;
+}
+
+.box{
+    margin-top:10px;
+    padding:10px;
+    background:#0f172a;
+    border-radius:10px;
+    border:1px solid #00ffcc;
+    min-height:80px;
+}
+
+.graph-container{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    background:#0a0f1a;
+    border-top:2px solid #00ffcc;
+    padding:10px;
+}
+
+canvas{
+    height:180px !important;
+}
